@@ -14006,3 +14006,44 @@ html[lang="en"] .order-summary-card.is-receipt .order-summary-eyebrow::after { c
   .admin-body .save-bar:not(.inline) .save-status { flex: 1 1 0 !important; min-width: 0; }
   .admin-body .save-bar:not(.inline) .btn-primary { padding: 0 12px !important; font-size: .82rem !important; letter-spacing: 0 !important; white-space: nowrap; }
 }
+
+/* ==========================================================================
+   BERLINER-AKTION · Ankündigung mit Sorten, Vorschau (Dezember 2026)
+   In der Ankündigung zeigt die Berliner-Seite die Sorten mit Preisen zum Ansehen;
+   berliner.html?vorschau=1 zeigt der Inhaberin die Seite wie im Betrieb (Bestellen gesperrt).
+   ========================================================================== */
+/* Legende: im Betrieb „Welche Sorten?“, in der Ankündigung „Unsere Sorten“ */
+#berliner-order .legend-view { display: none; }
+#berliner-order.is-readonly .legend-order { display: none; }
+#berliner-order.is-readonly .legend-view { display: inline; }
+/* Ankündigung: nur ansehen – keine Mengenknöpfe, kein Formular, keine Zusammenfassung */
+#berliner-order.is-readonly .qty-stepper,
+#berliner-order.is-readonly .order-hint,
+#berliner-order.is-readonly .order-fieldset + .order-fieldset,
+#berliner-order.is-readonly .order-summary,
+#berliner-order.is-readonly .order-tally,
+#berliner-order.is-readonly .order-earliest,
+#berliner-order.is-readonly #order-status { display: none !important; }
+#berliner-order.is-readonly .order-grid { grid-template-columns: minmax(0, 1fr) !important; max-width: 760px; }
+#berliner-order.is-readonly .broetchen-row { cursor: default; }
+#berliner-order.is-readonly .berliner-mode-note { max-width: 760px; }   /* bündig mit der Sortenliste */
+/* Hinweis über den Sorten (Ankündigung oder Vorschau) */
+.berliner-mode-note { margin-bottom: 22px; }
+.berliner-mode-note p { margin: 0; }
+.berliner-mode-text { max-width: 62ch; font-weight: 600; line-height: 1.5; color: var(--accent-text, #8A6420); }
+.berliner-mode-title { margin: 0 0 4px !important; font: 700 .72rem/1.3 'Inter', system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--accent-text, #8A6420); }
+.berliner-mode-box { padding-left: 14px; border-left: 3px solid var(--gold, #B8893E); }
+.berliner-mode-note.is-preview .berliner-mode-text { font-weight: 500; color: var(--bean, #3D2415); }
+/* Vorschau: Bestellknopf sichtbar gesperrt */
+#berliner-order.is-preview .order-submit:disabled { opacity: .55; cursor: not-allowed; }
+/* Startseite in der Ankündigung: ruhiger Link zu den Sorten statt Bestellknopf */
+.berliner-promo .berliner-promo-more { min-height: 44px; }
+/* Mitgliederbereich: Einschalten und Vorschau direkt in der Status-Karte */
+.admin-body .berliner-status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; }
+.admin-body .berliner-status-actions .berliner-switch { min-height: 46px; }
+.admin-body .berliner-status-actions .btn-link { min-height: 44px; display: inline-flex; align-items: center; }
+.admin-body .berliner-status-hint { margin: 10px 0 0; color: #8a2f2f; }
+.admin-body .berliner-status-hint[hidden] { display: none; }
+@media (max-width: 560px) {
+  .admin-body .berliner-status-actions .berliner-switch { width: 100%; justify-content: center; }
+}

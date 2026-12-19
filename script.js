@@ -145,6 +145,23 @@ function berlinerState() {
   if (st.pickupTo && berlinerLead(st) > 0 && addDaysIso(today, berlinerLead(st)) > st.pickupTo) return { visible: false, reason: 'over', st };
   return { visible: true, st };
 }
+// Ankündigung läuft: eingeschaltet, Bestellbeginn steht bevor, Ankündigungszeitraum hat begonnen.
+// Dann sind die Sorten schon zu sehen (ohne Bestellen).
+function berlinerAnnouncing(state) {
+  const s = state || berlinerState();
+  return !s.visible && s.reason === 'soon' && !!s.announce;
+}
+// Haben die (gespeicherten oder Standard-)Sorten Preise? Sonst nicht „Sorten & Preise“ versprechen.
+function berlinerHasPrices() {
+  let items = null;
+  try { items = window.alsterDb?.get('berliner-items'); } catch {}
+  if (!Array.isArray(items) || !items.length) items = DEFAULT_BERLINER;
+  return items.some(it => it && it.name && parseEuro(it.price));
+}
+// Vorschau für die Inhaberin: berliner.html?vorschau=1 zeigt die Seite wie im Betrieb, Bestellen bleibt gesperrt
+function berlinerPreviewMode() {
+  try { return /berliner\.html$/.test(location.pathname) && new URLSearchParams(location.search).has('vorschau'); } catch (e) { return false; }
+}
 // Vorankündigung in Tagen vor Bestellbeginn (0 = keine, sonst 7 oder 14)
 function berlinerAnnounceDays(st) {
   const n = parseInt(st && st.announceDays, 10);
@@ -198,14 +215,16 @@ function formatDateLong(iso, en) {
 
 /* Menüpunkt + Ankündigung auf der Startseite — nur solange die Aktion läuft. */
 function initBerlinerPromo() {
-  const { visible, announce, st } = berlinerState();
+  const state = berlinerState();
+  const { visible, announce, st } = state;
   const en = alsterLang() === 'en';
   const onPage = /berliner\.html$/.test(location.pathname);
+  const showLink = visible || berlinerAnnouncing(state);   // in der Ankündigung führt der Menüpunkt zu den Sorten
 
   // Menüpunkt (Kopfzeile, auch mobil) direkt hinter dem Brötchen-Service
   document.querySelectorAll('.primary-nav').forEach(nav => {
     let link = nav.querySelector('.nav-berliner');
-    if (!visible) { link?.remove(); return; }
+    if (!showLink) { link?.remove(); return; }
     if (!link) {
       link = document.createElement('a');
       link.className = 'nav-berliner';
@@ -223,10 +242,15 @@ function initBerlinerPromo() {
   const hero = document.querySelector('.hero-landing');
   let promo = document.getElementById('berliner-promo');
   if ((!visible && !announce) || !hero) { promo?.remove(); syncFooterExtras(); return; }
-  const title = (st.title || '').trim() || 'Berliner für Silvester vorbestellen';
-  const text = (st.text || '').trim() || 'Frisch aus unserer Backstube — jetzt vorbestellen und zur Abholung bereitlegen lassen.';
-  const rules = berlinerRulesText(st, en);
+  const title = (st.title || '').trim() || (en ? 'Pre-order doughnuts for New Year’s Eve' : 'Berliner für Silvester vorbestellen');
   const soon = !visible && announce;
+  // Ohne eigenen Text: in der Ankündigung nicht „jetzt vorbestellen“ versprechen
+  const text = (st.text || '').trim() || (soon
+    ? (en ? `Fresh from our bakery — pre-orders open on ${formatDateLong(st.orderFrom, true)}, and we’ll have them ready for pick-up.`
+          : `Frisch aus unserer Backstube — ab ${formatDateLong(st.orderFrom)} vorbestellen und zur Abholung bereitlegen lassen.`)
+    : (en ? 'Fresh from our bakery — pre-order now and we’ll have them ready for pick-up.'
+          : 'Frisch aus unserer Backstube — jetzt vorbestellen und zur Abholung bereitlegen lassen.'));
+  const rules = berlinerRulesText(st, en);
   const from = soon ? (en ? `Pre-orders open on ${formatDateLong(st.orderFrom, true)}` : `Vorbestellbar ab ${formatDateLong(st.orderFrom)}`) : '';
   const until = [st.orderTo ? (en ? `Orders until ${formatDateLong(st.orderTo, true)}` : `Bestellbar bis ${formatDateLong(st.orderTo)}`) : '', rules].filter(Boolean).join(' · ');
   const html = `
@@ -237,7 +261,9 @@ function initBerlinerPromo() {
         <p class="berliner-promo-text">${escapeHtml(text)}</p>
         ${soon ? `<p class="berliner-promo-until">${escapeHtml([from, rules].filter(Boolean).join(' · '))}</p>` : (until ? `<p class="berliner-promo-until">${escapeHtml(until)}</p>` : '')}
       </div>
-      ${soon ? '' : `<a class="btn btn-gold" href="berliner.html">${en ? 'Pre-order doughnuts' : 'Berliner vorbestellen'} <svg class="ico ico-sm"><use href="#i-arrow"/></svg></a>`}
+      ${soon
+        ? `<a class="btn btn-link light berliner-promo-more" href="berliner.html">${berlinerHasPrices() ? (en ? 'See the selection &amp; prices' : 'Sorten &amp; Preise ansehen') : (en ? 'See the selection' : 'Sorten ansehen')} <svg class="ico ico-sm"><use href="#i-arrow"/></svg></a>`
+        : `<a class="btn btn-gold" href="berliner.html">${en ? 'Pre-order doughnuts' : 'Berliner vorbestellen'} <svg class="ico ico-sm"><use href="#i-arrow"/></svg></a>`}
     </div>`;
   if (!promo) {
     promo = document.createElement('section');
@@ -251,28 +277,68 @@ function initBerlinerPromo() {
   syncFooterExtras();
 }
 
-/* Berliner-Seite: geschlossen/offen umschalten, Texte und Zeitraum anzeigen. */
+/* Berliner-Seite: Betrieb (bestellen), Ankündigung (Sorten ansehen), Vorschau für die Inhaberin
+   (wie im Betrieb, Bestellen gesperrt) oder geschlossen. */
 function initBerlinerPage() {
   const form = document.getElementById('order-form');
   if (!form || form.dataset.kind !== 'berliner') return;
-  const { visible, reason, st } = berlinerState();
+  const state = berlinerState();
+  const { visible, reason, st } = state;
   const en = alsterLang() === 'en';
+  const soon = berlinerAnnouncing(state);
+  const preview = !visible && berlinerPreviewMode();
+  const showSorts = visible || soon || preview;
   const orderSec = document.getElementById('berliner-order');
   const closed = document.getElementById('berliner-closed');
   const closedText = document.getElementById('berliner-closed-text');
   const win = document.getElementById('berliner-window');
-  if (orderSec) orderSec.hidden = !visible;
-  if (closed) closed.hidden = visible;
+  if (orderSec) {
+    orderSec.hidden = !showSorts;
+    orderSec.classList.toggle('is-readonly', soon && !preview);
+    orderSec.classList.toggle('is-preview', preview);
+  }
+  if (closed) closed.hidden = showSorts;
   if (closedText) {
     closedText.textContent = reason === 'soon' && st.orderFrom
       ? (en ? `Pre-orders open on ${formatDateLong(st.orderFrom, true)}.` : `Vorbestellungen sind ab ${formatDateLong(st.orderFrom)} möglich.`)
       : (en ? 'Check back soon or give us a call.' : 'Schauen Sie bald wieder vorbei oder rufen Sie uns an.');
   }
+  // Hinweis über den Sorten: Vorschau (für die Inhaberin) oder Ankündigung (für Gäste)
+  let note = document.getElementById('berliner-mode-note');
+  let noteHtml = '';
+  if (preview) {
+    const why = reason === 'soon' && st.orderFrom
+      ? (en ? `Orders open on ${formatDateLong(st.orderFrom, true)}.` : `Bestellbar ab ${formatDateLong(st.orderFrom)}.`)
+      : reason === 'over'
+        ? (en ? 'The promotion has ended.' : 'Die Aktion ist beendet.')
+        : (en ? 'The promotion is still switched off in the members’ area.' : 'Die Aktion ist im Mitgliederbereich noch ausgeschaltet.');
+    noteHtml = `<div class="berliner-mode-box"><p class="berliner-mode-title">${en ? 'Preview' : 'Vorschau'}</p><p class="berliner-mode-text">${en
+      ? 'This is how the page looks once pre-orders are open. Ordering is not possible yet.'
+      : 'So sieht die Seite aus, sobald die Vorbestellung läuft. Bestellen ist hier noch nicht möglich.'} ${escapeHtml(why)}</p></div>`;
+  } else if (soon) {
+    const prices = berlinerHasPrices();
+    noteHtml = `<p class="berliner-mode-text">${en
+      ? `Here is our selection${prices ? ' with prices' : ''} – pre-orders open on ${escapeHtml(formatDateLong(st.orderFrom, true))}.`
+      : `Hier sehen Sie schon unsere Sorten${prices ? ' und Preise' : ''} – vorbestellen können Sie ab ${escapeHtml(formatDateLong(st.orderFrom))}.`}</p>`;
+  }
+  if (noteHtml && orderSec) {
+    if (!note) {
+      note = document.createElement('div');
+      note.id = 'berliner-mode-note';
+      note.setAttribute('role', 'status');
+      note.setAttribute('data-no-i18n', '');
+      orderSec.prepend(note);
+    }
+    note.className = 'container berliner-mode-note' + (preview ? ' is-preview' : '');
+    if (note.innerHTML !== noteHtml) note.innerHTML = noteHtml;
+  } else note?.remove();
+
   const lead = document.getElementById('berliner-lead');
   if (lead && (st.text || '').trim()) lead.textContent = st.text.trim();
   if (win) {
     const parts = [];
     if (visible && st.orderTo) parts.push(en ? `Orders until ${formatDateLong(st.orderTo, true)}` : `Bestellbar bis ${formatDateLong(st.orderTo)}`);
+    if (soon && st.orderFrom) parts.push(en ? `Pre-orders from ${formatDateLong(st.orderFrom, true)}` : `Vorbestellbar ab ${formatDateLong(st.orderFrom)}`);
     const rules = berlinerRulesText(st, en);
     if (rules) parts.push(rules);
     win.textContent = parts.join(' · ');
@@ -294,6 +360,8 @@ function initBerlinerPage() {
     if (st.pickupTimeFrom && time.value && time.value < st.pickupTimeFrom) time.value = st.pickupTimeFrom;
     if (st.pickupTimeTo && time.value && time.value > st.pickupTimeTo) time.value = st.pickupTimeTo;
   }
+  // Bestellknopf: nur im Betrieb freigegeben (render() im Formular prüft das ebenfalls)
+  form.__render?.();
 }
 
 // Lange Rechtstexte: aufklappbares Inhaltsverzeichnis mit Sprungmarken
@@ -2911,8 +2979,8 @@ function syncFooterExtras() {
   const navEl = document.querySelector('.site-footer .footer-nav-wrap .footer-nav');
   if (!navEl) return;
   let link = navEl.querySelector('a[href="berliner.html"]');
-  const { visible } = berlinerState();
-  if (!visible) { link?.remove(); return; }
+  const state = berlinerState();
+  if (!state.visible && !berlinerAnnouncing(state)) { link?.remove(); return; }
   if (!link) {
     link = document.createElement('a');
     link.href = 'berliner.html'; link.textContent = 'Berliner-Bestellservice';
@@ -3588,12 +3656,15 @@ function initOrderForm() {
   // Gleiches Formular für Brötchen-Service und Berliner-Vorbestellung
   const isBerliner = form.dataset.kind === 'berliner';
   const itemsKey = isBerliner ? 'berliner-items' : 'broetchen-items';
+  // Berliner-Aktion: neutral „Stück“ – unter den Sorten können auch andere Backwaren stehen (z. B. Baguette)
   const unitWord = (n, en) => isBerliner
-    ? (en ? (n === 1 ? 'doughnut' : 'doughnuts') : 'Berliner')
+    ? (en ? (n === 1 ? 'piece' : 'pieces') : 'Stück')
     : (en ? (n === 1 ? 'filled roll' : 'filled rolls') : (n === 1 ? 'belegtes Brötchen' : 'belegte Brötchen'));
 
   const sortListEl = document.getElementById('broetchen-list');
   const countEl = document.getElementById('order-count');
+  const unitEl = isBerliner ? document.querySelector('.order-summary-unit') : null;   // „Stück“ / „piece(s)“
+  const setUnit = (n) => { if (unitEl) unitEl.textContent = unitWord(n, alsterLang() === 'en'); };
   const listEl = document.getElementById('order-summary-list');
   const minNote = document.getElementById('order-min-note');
   const submitBtn = document.getElementById('order-submit');
@@ -3664,6 +3735,7 @@ function initOrderForm() {
     const items = getItems();
     const total = items.reduce((s, it) => s + it.qty, 0);
     if (countEl) countEl.textContent = String(total);
+    setUnit(total);
     if (tally) {
       const priced = items.filter(it => it.price);
       const sum = priced.reduce((s, it) => s + Math.round(it.price * 100) * it.qty, 0) / 100;
@@ -3683,15 +3755,17 @@ function initOrderForm() {
         : '<li class="order-summary-empty">Noch nichts ausgewählt.</li>';
     }
     const bMin = isBerliner ? (parseInt(berlinerSettings().minQty, 10) || 0) : 0;
-    const ok = total >= MIN_ORDER && (!bMin || total >= bMin);
+    // Berliner: bestellen nur, solange die Aktion läuft (Vorschau und Ankündigung zeigen nur)
+    const open = !isBerliner || berlinerState().visible;
+    const ok = open && total >= MIN_ORDER && (!bMin || total >= bMin);
     if (minNote && isBerliner && bMin > 1 && total > 0 && total < bMin) {
-      minNote.textContent = alsterLang() === 'en' ? `Minimum order: ${bMin} doughnuts (${bMin - total} more).` : `Mindestbestellung: ${bMin} Berliner (noch ${bMin - total}).`;
+      minNote.textContent = alsterLang() === 'en' ? `Minimum order: ${bMin} pieces (${bMin - total} more).` : `Mindestbestellung: ${bMin} Stück (noch ${bMin - total}).`;
       minNote.hidden = false; minNote.classList.remove('is-met'); minNote.classList.add('is-below');
     } else if (minNote) {
       minNote.textContent = total === 0
         ? (alsterLang() === 'en'
-            ? (isBerliner ? 'Choose your doughnuts above.' : 'Choose your rolls above.')
-            : (isBerliner ? 'Wählen Sie oben Ihre Berliner aus.' : 'Wählen Sie oben Ihre Brötchen aus.'))
+            ? (isBerliner ? 'Choose your items above.' : 'Choose your rolls above.')
+            : (isBerliner ? 'Wählen Sie oben Ihre Sorten aus.' : 'Wählen Sie oben Ihre Brötchen aus.'))
         : '';
       minNote.hidden = total > 0;
       minNote.classList.remove('is-met', 'is-below');
@@ -3737,6 +3811,7 @@ function initOrderForm() {
     const priced = items.filter(it => it.price);
     const sum = priced.reduce((s, it) => s + Math.round(it.price * 100) * it.qty, 0) / 100;
     if (countEl) countEl.textContent = String(total);
+    setUnit(total);
     listEl.innerHTML = items.map(it => `<li><span>${escapeHtml(it.name)}</span><span class="order-summary-amount"><span class="order-summary-qty">${it.qty}×</span>${it.price ? `<span class="order-summary-price">${formatEuro(it.price * it.qty)}</span>` : ''}</span></li>`).join('')
       + (priced.length ? `<li class="order-summary-total"><span>${en ? 'Total' : 'Summe'}</span><span class="order-summary-price">${formatEuro(sum)}</span></li>` : '');
     const dm = String(pickupDate).match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -3794,6 +3869,7 @@ function initOrderForm() {
     render();
   };
   refreshOrderSorts = applySorts;
+  form.__render = render;   // die Berliner-Seite stößt das an, wenn sich der Zustand der Aktion ändert
   applySorts();
 
   form.addEventListener('submit', async e => {
@@ -3819,7 +3895,7 @@ function initOrderForm() {
     }
     if (total < MIN_ORDER) {
       fail(isBerliner
-        ? (en ? 'Please select at least one doughnut.' : 'Bitte wählen Sie mindestens einen Berliner.')
+        ? (en ? 'Please select at least one item.' : 'Bitte wählen Sie mindestens ein Stück aus.')
         : (en ? 'Please select at least one roll.' : 'Bitte wählen Sie mindestens ein Brötchen.'));
       return;
     }
@@ -3839,7 +3915,7 @@ function initOrderForm() {
       const t = form.querySelector('input[name="Uhrzeit"]')?.value || '';
       const min = parseInt(st.minQty, 10);
       if (min > 1 && total < min) {
-        fail(en ? `Please order at least ${min} doughnuts.` : `Bitte bestellen Sie mindestens ${min} Berliner.`);
+        fail(en ? `Please order at least ${min} pieces.` : `Bitte bestellen Sie mindestens ${min} Stück.`);
         return;
       }
       const lead = berlinerLead(st);
@@ -3906,7 +3982,7 @@ function initOrderForm() {
       const lines = items.map(it => `${it.qty}× ${it.name}${it.price ? ` (${formatEuro(it.price * it.qty)})` : ''}`).join('\n');
       const subject = `${isBerliner ? 'Berliner-Vorbestellung' : 'Brötchen-Bestellung'} (${total} Stück) – ${entry.name}`;
       const body = encodeURIComponent(
-        `Bestellung:\n${lines}\n\nGesamt: ${total} ${isBerliner ? 'Berliner' : 'Brötchen'}\n` +
+        `Bestellung:\n${lines}\n\nGesamt: ${total} ${isBerliner ? 'Stück' : 'Brötchen'}\n` +
         `Abholung: ${entry.pickupDate} um ${entry.pickupTime}\n` +
         `Name: ${entry.name}\nTelefon: ${entry.phone}\nE-Mail: ${entry.email}\n\n` +
         `Wünsche:\n${entry.notes || '–'}`

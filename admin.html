@@ -13,9 +13,9 @@
   <link rel="preconnect" href="https://jsepktfpdlgezzncmbxz.supabase.co" crossorigin />
   <link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="fonts.css?v=2026-05-10-r246" />
-  <link rel="stylesheet" href="styles.css?v=2026-05-10-r246" />
-  <script>(function(){var V='2026-05-10-r246';try{if(localStorage.getItem('alstercafe.app-version')!==V){localStorage.removeItem('alstercafe.content');localStorage.removeItem('alstercafe.__hydrated_at');localStorage.setItem('alstercafe.app-version',V)}}catch(e){};try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}}catch(e){}})();</script>
+  <link rel="stylesheet" href="fonts.css?v=2026-05-10-r247" />
+  <link rel="stylesheet" href="styles.css?v=2026-05-10-r247" />
+  <script>(function(){var V='2026-05-10-r247';try{if(localStorage.getItem('alstercafe.app-version')!==V){localStorage.removeItem('alstercafe.content');localStorage.removeItem('alstercafe.__hydrated_at');localStorage.setItem('alstercafe.app-version',V)}}catch(e){};try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}}catch(e){}})();</script>
   <style>
     *,*::before,*::after{box-sizing:border-box}
     html,body{margin:0;padding:0;color-scheme:only light;background:#FAF5EC;color:#1F140C;font-family:'Inter',-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
@@ -1007,10 +1007,11 @@
             <summary>Hilfe: So läuft die Berliner-Aktion</summary>
             <div class="help-box-body">
               <ul>
-                <li><strong>Schritt 1 – Sorten &amp; Preise:</strong> Welche Berliner gibt es, was kosten sie pro Stück.</li>
+                <li><strong>Schritt 1 – Sorten &amp; Preise:</strong> Was gibt es, was kostet es pro Stück. Auch andere Backwaren (z. B. Baguette) können dabei sein.</li>
                 <li><strong>Schritt 2 – Zeitraum:</strong> Wann darf bestellt werden, an welchen Tagen wird abgeholt, wie viele Tage vorher muss bestellt sein (Vorlauf), ggf. Abholzeiten und Mindestmenge.</li>
-                <li><strong>Schritt 3 – Ankündigung:</strong> Überschrift und Text für die Startseite.</li>
-                <li><strong>Schritt 4 – Einschalten:</strong> Erst dann erscheinen Menüpunkt, Startseiten-Hinweis und Bestellformular – automatisch nur im Zeitraum. Nach dem letzten Abholtag verschwindet alles von selbst.</li>
+                <li><strong>Schritt 3 – Ankündigung:</strong> Überschrift und Text für die Startseite. Wer möchte, kündigt die Aktion schon 7 oder 14 Tage vorher an – dann sehen Gäste die Sorten mit Preisen schon vorher, bestellen können sie erst ab „Bestellbar ab“.</li>
+                <li><strong>Schritt 4 – Einschalten:</strong> „Speichern“ allein veröffentlicht noch nichts. Erst mit <strong>„Auf der Webseite aktivieren“</strong> erscheinen Menüpunkt, Startseiten-Hinweis und Bestellformular – automatisch nur im Zeitraum. Nach dem letzten Abholtag verschwindet alles von selbst.</li>
+                <li><strong>„Vorschau ansehen“</strong> zeigt die Berliner-Seite schon vorher so, wie Gäste sie sehen werden – bestellen kann dort noch niemand.</li>
                 <li>Die <strong>Backliste</strong> zeigt, wie viele Berliner je Sorte und Abholtag bestellt sind – zum Drucken für die Backstube.</li>
               </ul>
             </div>
@@ -1020,6 +1021,13 @@
             <p class="berliner-status-label">Status der Aktion</p>
             <p class="berliner-status-text" id="berliner-live"></p>
             <p class="berliner-status-numbers" id="berliner-numbers"></p>
+            <div class="berliner-status-actions">
+              <button type="button" class="btn btn-primary berliner-switch" id="berliner-switch-top" data-no-dirty>
+                Auf der Webseite aktivieren
+              </button>
+              <a class="btn btn-link berliner-view-link" id="berliner-view-top" href="berliner.html?vorschau=1" target="_blank" rel="noopener">Vorschau ansehen</a>
+            </div>
+            <p class="panel-help berliner-status-hint" id="berliner-switch-hint-top" hidden></p>
           </section>
 
           <div class="panel-card wide">
@@ -1070,18 +1078,18 @@
                 <input type="text" id="berliner-title" maxlength="80" placeholder="Berliner für Silvester vorbestellen" /></label>
               <label class="berliner-field"><span>Kurzer Text</span>
                 <textarea id="berliner-text" rows="2" maxlength="300" placeholder="Frisch aus unserer Backstube — jetzt vorbestellen und zur Abholung bereitlegen lassen."></textarea></label>
-              <label class="berliner-field"><span>Vorankündigung</span>
+              <label class="berliner-field"><span>Schon vorher ankündigen?</span>
                 <select id="berliner-announce">
-                  <option value="0" selected>Keine – Hinweis erst ab „Bestellbar ab“</option>
-                  <option value="7">7 Tage vor „Bestellbar ab“ ankündigen</option>
-                  <option value="14">14 Tage vor „Bestellbar ab“ ankündigen</option>
+                  <option value="0" selected>Nein – erst ab „Bestellbar ab“ zeigen</option>
+                  <option value="7">Ja, 7 Tage vorher</option>
+                  <option value="14">Ja, 14 Tage vorher</option>
                 </select></label>
-              <p class="panel-help">Mit Vorankündigung steht der Hinweis schon vorher auf der Startseite – mit „Vorbestellbar ab …“ und ohne Bestellknopf. Bestellen geht erst ab „Bestellbar ab“.</p>
+              <p class="panel-help">Mit Ankündigung steht schon vorher auf der Startseite „Bald: … vorbestellbar ab …“, und Gäste sehen Ihre Sorten mit Preisen. Bestellen können sie erst ab „Bestellbar ab“. Gilt nur, wenn die Aktion eingeschaltet ist (Schritt 4).</p>
 
               <div class="save-bar inline">
                 <p class="save-status" id="berliner-settings-status"></p>
                 <div class="save-actions">
-                  <a class="btn btn-link" href="berliner.html" target="_blank" rel="noopener">Seite ansehen</a>
+                  <a class="btn btn-link berliner-view-link" id="berliner-view" href="berliner.html?vorschau=1" target="_blank" rel="noopener">Vorschau ansehen</a>
                   <button type="submit" class="btn btn-primary">
                     <svg class="ico ico-sm"><use href="#i-check"/></svg>
                     Speichern
@@ -1243,11 +1251,11 @@
 
   <script src="vendor/supabase-js-2.117.2.js" defer></script>
   <script src="vendor/qrcode-generator-1.4.4.js" defer></script>
-  <script src="config.js?v=2026-05-10-r246" defer></script>
-  <script src="db.js?v=2026-05-10-r246" defer></script>
-  <script src="menudata.js?v=2026-05-10-r246" defer></script>
-  <script src="calendar.js?v=2026-05-10-r246" defer></script>
-  <script src="rules.js?v=2026-05-10-r246" defer></script>
-  <script src="admin.js?v=2026-05-10-r246" defer></script>
+  <script src="config.js?v=2026-05-10-r247" defer></script>
+  <script src="db.js?v=2026-05-10-r247" defer></script>
+  <script src="menudata.js?v=2026-05-10-r247" defer></script>
+  <script src="calendar.js?v=2026-05-10-r247" defer></script>
+  <script src="rules.js?v=2026-05-10-r247" defer></script>
+  <script src="admin.js?v=2026-05-10-r247" defer></script>
 </body>
 </html>

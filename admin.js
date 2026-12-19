@@ -201,6 +201,7 @@ async function init() {
   // Berliner-Vorbestellung
   document.getElementById('berliner-settings-form')?.addEventListener('submit', (e) => { e.preventDefault(); runSave('berliner-settings-form', () => onSaveBerlinerSettings(e)); });
   document.getElementById('berliner-switch')?.addEventListener('click', onToggleBerliner);
+  document.getElementById('berliner-switch-top')?.addEventListener('click', onToggleBerliner);   // derselbe Schalter oben in der Status-Karte
   document.getElementById('berliner-items-form')?.addEventListener('submit', (e) => { e.preventDefault(); runSave('berliner-items-form', () => onSaveBerlinerItems(e)); });
   document.getElementById('berliner-add')?.addEventListener('click', () => addBerlinerRow());
   document.getElementById('berliner-print')?.addEventListener('click', printBerlinerBake);
@@ -4308,6 +4309,11 @@ function updateBerlinerLive(st) {
   const { msg, live } = berlinerLiveState(st);
   const el = bEl('berliner-live');
   if (el) { el.textContent = msg; el.classList.toggle('is-live', live); }
+  // Solange die Aktion nicht läuft, zeigt der Link eine Vorschau (Bestellen dort gesperrt)
+  document.querySelectorAll('.berliner-view-link').forEach(a => {
+    a.href = live ? 'berliner.html' : 'berliner.html?vorschau=1';
+    a.textContent = live ? 'Seite ansehen' : 'Vorschau ansehen';
+  });
   const badge = bEl('overview-berliner-badge');
   const { phase } = berlinerLiveState(st);
   if (badge) { badge.hidden = !(phase === 'live' || phase === 'planned'); badge.textContent = phase === 'live' ? 'läuft' : 'geplant'; }
@@ -4349,8 +4355,8 @@ function berlinerLiveState(st) {
     const announceFrom = n ? addDaysIsoAdmin(st.orderFrom, -n) : '';
     msg = n
       ? (announceFrom <= today
-          ? `Geplant — Vorankündigung läuft auf der Startseite („Vorbestellbar ab ${fmtIsoDe(st.orderFrom)}“), bestellbar ab ${fmtIsoDe(st.orderFrom)}.`
-          : `Geplant — Vorankündigung ab ${fmtIsoDe(announceFrom)}, bestellbar ab ${fmtIsoDe(st.orderFrom)}.`)
+          ? `Angekündigt — Startseite zeigt „Vorbestellbar ab ${fmtIsoDe(st.orderFrom)}“, die Sorten sind schon zu sehen; bestellbar ab ${fmtIsoDe(st.orderFrom)}.`
+          : `Geplant — Ankündigung mit Sorten ab ${fmtIsoDe(announceFrom)}, bestellbar ab ${fmtIsoDe(st.orderFrom)}.`)
       : `Geplant — erscheint ab ${fmtIsoDe(st.orderFrom)} auf der Webseite.`;
   }
   else if (st.orderTo && today > st.orderTo) { phase = 'over'; msg = `Beendet — Bestellzeitraum ist am ${fmtIsoDe(st.orderTo)} abgelaufen, nicht mehr sichtbar.`; }
@@ -4422,9 +4428,12 @@ function renderBerlinerChecklist(st) {
   const list = berlinerChecklist(st, Array.isArray(items) && items.length ? items : DEFAULT_BERLINER);
   ul.innerHTML = list.map(x => `<li class="${x.ok ? 'is-ok' : x.warn ? 'is-warn' : 'is-fail'}"><span class="chk-ico" aria-hidden="true">${x.ok ? CHK_OK : x.warn ? CHK_WARN : CHK_FAIL}</span>${escapeHtml(x.text)}</li>`).join('');
   const blocked = list.some(x => !x.ok && !x.warn);
-  const sw = bEl('berliner-switch'), hint = bEl('berliner-switch-hint');
-  if (sw && !st.active) sw.disabled = blocked;
+  const hint = bEl('berliner-switch-hint');
+  ['berliner-switch', 'berliner-switch-top'].forEach(id => { const sw = bEl(id); if (sw && !st.active) sw.disabled = blocked; });
   if (hint) hint.textContent = st.active ? 'Die Aktion ist eingeschaltet. Derselbe Knopf schaltet sie wieder aus.' : (blocked ? 'Einschalten ist erst möglich, wenn die rot markierten Punkte behoben sind.' : 'Alles bereit – mit einem Tipp erscheint die Aktion auf der Webseite.');
+  // Oben in der Status-Karte: sagen, warum der Knopf noch gesperrt ist
+  const topHint = bEl('berliner-switch-hint-top');
+  if (topHint) { topHint.hidden = st.active || !blocked; topHint.textContent = 'Noch nicht möglich – unten bei Schritt 4 steht rot markiert, was noch fehlt.'; }
 }
 /* Backliste: Abholtag × Sorte → Stück */
 function berlinerBakeData() {
@@ -4449,7 +4458,7 @@ function renderBerlinerBake() {
   if (!el) return;
   const { sorts, days, orders, total } = berlinerBakeData();
   const num = bEl('berliner-numbers');
-  if (num) num.textContent = orders ? `${orders} Bestellung${orders > 1 ? 'en' : ''} · ${total} Berliner` : 'Noch keine Bestellungen.';
+  if (num) num.textContent = orders ? `${orders} Bestellung${orders > 1 ? 'en' : ''} · ${total} Stück` : 'Noch keine Bestellungen.';
   if (!days.length) { el.innerHTML = '<p class="berliner-bake-empty">Sobald Bestellungen eingehen, steht hier die Stückzahl je Sorte und Abholtag.</p>'; return; }
   const head = `<tr><th>Abholtag</th>${sorts.map(s => `<th>${escapeHtml(s)}</th>`).join('')}<th>Gesamt</th></tr>`;
   const rows = days.map(d => `<tr><td>${escapeHtml(d.date === 'ohne Datum' ? d.date : `${fmtIsoDe(d.date)} (${d.orders})`)}</td>${sorts.map(s => `<td>${d.by[s] || '–'}</td>`).join('')}<td><strong>${d.total}</strong></td></tr>`).join('');
@@ -4464,7 +4473,7 @@ function printBerlinerBake() {
     .map(o => `<tr><td>${escapeHtml(fmtIsoDe(o.pickupDate) || '–')} ${escapeHtml(o.pickupTime || '')}</td><td>${escapeHtml(o.name || '')}</td><td>${(o.items || []).filter(it => it && it.kind === 'berliner').map(it => `${parseInt(it.qty, 10) || 0}× ${escapeHtml(it.name || '')}`).join(', ')}</td><td>${o.status === 'done' ? 'erledigt' : (o.confirmedAt ? 'bestätigt' : 'neu')}</td></tr>`).join('');
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Backliste Berliner</title>
 <style>body{font:14px/1.45 -apple-system,Segoe UI,Arial,sans-serif;color:#222;margin:28px}h1{font-size:22px;margin:0 0 4px}p{margin:0 0 18px;color:#555}table{border-collapse:collapse;width:100%;margin-bottom:26px}th,td{border:1px solid #bbb;padding:7px 9px;text-align:left}th{background:#f3eee4}td:not(:first-child),th:not(:first-child){text-align:right}.is-sum td{font-weight:700;background:#faf6ef}.orders td:nth-child(3){text-align:left}.orders td:last-child{text-align:left}@media print{body{margin:12mm}}</style></head><body>
-<h1>Backliste Berliner</h1><p>Stand ${new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} · ${orders} Bestellungen · ${total} Berliner${includeDone ? ' (inkl. erledigte)' : ''}</p>
+<h1>Backliste Berliner</h1><p>Stand ${new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} · ${orders} Bestellungen · ${total} Stück${includeDone ? ' (inkl. erledigte)' : ''}</p>
 <table><tr><th>Abholtag</th>${sorts.map(s => `<th>${escapeHtml(s)}</th>`).join('')}<th>Gesamt</th></tr>
 ${days.map(d => `<tr><td>${escapeHtml(d.date === 'ohne Datum' ? d.date : fmtIsoDe(d.date))}</td>${sorts.map(s => `<td>${d.by[s] || '–'}</td>`).join('')}<td>${d.total}</td></tr>`).join('')}
 <tr class="is-sum"><td>Gesamt</td>${sorts.map(s => `<td>${days.reduce((t, d) => t + (d.by[s] || 0), 0)}</td>`).join('')}<td>${total}</td></tr></table>
@@ -4484,7 +4493,7 @@ function addBerlinerRow(item, skipStatus) {
     <div class="broetchen-edit-fields">
       <input type="text" class="broetchen-edit-name" placeholder="Sorte (z. B. Klassisch)" value="${escapeAttr(data.name || '')}" />
       <input type="text" class="broetchen-edit-desc" placeholder="Beschreibung (z. B. Pflaumenmus)" value="${escapeAttr(data.desc || '')}" />
-      <input type="text" class="broetchen-edit-price" inputmode="decimal" placeholder="Preis €" value="${escapeAttr(data.price || '')}" aria-label="Preis pro Berliner" />
+      <input type="text" class="broetchen-edit-price" inputmode="decimal" placeholder="Preis €" value="${escapeAttr(data.price || '')}" aria-label="Preis pro Stück" />
     </div>
     <button type="button" class="broetchen-edit-remove" aria-label="Sorte entfernen">
       <svg class="ico ico-sm"><use href="#i-x"/></svg>
@@ -4499,11 +4508,13 @@ function addBerlinerRow(item, skipStatus) {
 }
 
 function updateBerlinerSwitch(active) {
-  const btn = bEl('berliner-switch');
-  if (!btn) return;
-  btn.textContent = active ? 'Auf der Webseite deaktivieren' : 'Auf der Webseite aktivieren';
-  btn.classList.toggle('is-on', active);
-  btn.setAttribute('aria-pressed', String(active));
+  ['berliner-switch', 'berliner-switch-top'].forEach(id => {
+    const btn = bEl(id);
+    if (!btn) return;
+    btn.textContent = active ? 'Auf der Webseite deaktivieren' : 'Auf der Webseite aktivieren';
+    btn.classList.toggle('is-on', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
 }
 
 // Ein Knopfdruck: an/aus umschalten und sofort speichern (inkl. eingetragener Daten).
@@ -4519,16 +4530,18 @@ async function onToggleBerliner() {
   }
   if (next && !(await askConfirm('Dann erscheinen der Menüpunkt und der Hinweis auf der Startseite (im eingestellten Zeitraum).', { title: 'Berliner-Vorbestellung aktivieren?', ok: 'Aktivieren', danger: false }))) return;
   berlinerToggling = true;
-  const sw = bEl('berliner-switch'); if (sw) sw.disabled = true;
+  const sws = ['berliner-switch', 'berliner-switch-top'].map(bEl).filter(Boolean);
+  sws.forEach(sw => { sw.disabled = true; });
   box.checked = next;
   try {
     const ok = await onSaveBerlinerSettings();
     if (ok === false) { box.checked = !next; } else markClean('berliner-settings-form');
   } finally {
     berlinerToggling = false;
-    if (sw) sw.disabled = false;
+    sws.forEach(sw => { sw.disabled = false; });
   }
   updateBerlinerSwitch(box.checked);
+  renderBerlinerChecklist(window.alsterDb?.get('berliner-settings') || {});   // Sperre/Hinweis passend zum neuen Stand
 }
 
 function readBerlinerForm() {
@@ -4586,7 +4599,13 @@ async function onSaveBerlinerSettings(e) {
   if (ok === false) { setStatus(status, 'Speichern fehlgeschlagen.', 'error'); warnWriteFailed(); return false; }
   updateBerlinerLive(st);
   renderBerlinerChecklist(st);
-  setStatus(status, `Gespeichert · ${berlinerLiveState(st).msg}`, 'ok');
+  // „Speichern“ veröffentlicht nicht – das sagen, solange die Aktion aus ist
+  const viaSwitch = !e;
+  setStatus(status, st.active
+    ? `Gespeichert · ${berlinerLiveState(st).msg}`
+    : viaSwitch
+      ? 'Ausgeschaltet · auf der Webseite nicht mehr sichtbar.'
+      : 'Gespeichert – noch nicht auf der Webseite. Zum Veröffentlichen „Auf der Webseite aktivieren“ tippen.', 'ok');
   if (typeof logActivity === 'function') logActivity(st.active ? 'Berliner-Vorbestellung eingeschaltet' : 'Berliner-Vorbestellung ausgeschaltet');
   return true;
 }
@@ -4611,7 +4630,16 @@ async function onSaveBerlinerItems(e) {
   const ok = await window.alsterDb?.set('berliner-items', items);
   if (ok === false) { setStatus(status, 'Speichern fehlgeschlagen.', 'error'); warnWriteFailed(); return false; }
   const noPrice = items.filter(it => !it.price).length;
-  setStatus(status, `Gespeichert · ${items.length} Sorten${noPrice ? ` (${noPrice} ohne Preis — bitte Preise ergänzen)` : ''}`, noPrice ? '' : 'ok');
+  const bst = window.alsterDb?.get('berliner-settings') || {};
+  const phase = berlinerLiveState(bst).phase;
+  // Ab wann sind die Sorten öffentlich zu sehen? Mit Ankündigung schon N Tage vor „Bestellbar ab“.
+  const annDays = [7, 14].includes(parseInt(bst.announceDays, 10)) ? parseInt(bst.announceDays, 10) : 0;
+  const shownFrom = bst.orderFrom ? (annDays ? addDaysIsoAdmin(bst.orderFrom, -annDays) : bst.orderFrom) : '';
+  const where = !bst.active ? ' – noch nicht auf der Webseite. Zum Veröffentlichen „Auf der Webseite aktivieren“ tippen.'
+    : phase === 'live' ? ' – sofort auf der Webseite.'
+    : phase === 'planned' ? (shownFrom && shownFrom <= todayIso() ? ' – schon auf der Webseite zu sehen (bestellbar ab ' + fmtIsoDe(bst.orderFrom) + ').' : ` – auf der Webseite ab ${fmtIsoDe(shownFrom)}.`)
+    : '';
+  setStatus(status, `Gespeichert · ${items.length} Sorten${noPrice ? ` (${noPrice} ohne Preis — bitte Preise ergänzen)` : ''}${where}`, noPrice ? '' : 'ok');
   renderBerlinerChecklist(window.alsterDb?.get('berliner-settings') || {});
   if (typeof logActivity === 'function') logActivity('Berliner-Sorten aktualisiert');
   return true;
