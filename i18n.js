@@ -427,9 +427,10 @@
     'Frisch aus unserer Backstube: Bestellen Sie Ihre Berliner vor, wir legen sie zur Abholung für Sie bereit.':
       'Fresh from our bakery: pre-order your Berliner doughnuts and we’ll have them ready for pick-up.',
     'Die Berliner-Vorbestellung ist gerade nicht geöffnet.': 'Doughnut pre-orders are currently closed.',
-    'Welche Berliner?': 'Which doughnuts?',
+    'Welche Sorten?': 'Which items?',
+    'Unsere Sorten': 'Our selection',
     'Ihre Vorbestellung': 'Your pre-order',
-    'Wählen Sie oben Ihre Berliner aus.': 'Choose your doughnuts above.',
+    'Wählen Sie oben Ihre Sorten aus.': 'Choose your items above.',
     'Unverbindlich vorbestellen': 'Pre-order (non-binding)',
     'Wünsche': 'Requests',
     'z. B. einzeln verpackt …': 'e.g. individually wrapped …',

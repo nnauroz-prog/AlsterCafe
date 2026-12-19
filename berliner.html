@@ -29,15 +29,15 @@
   <link rel="preconnect" href="https://jsepktfpdlgezzncmbxz.supabase.co" crossorigin />
   <link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="fonts.css?v=2026-05-10-r246" />
+  <link rel="stylesheet" href="fonts.css?v=2026-05-10-r247" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Alstercafé" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0;color-scheme:only light;background:#FFFCF4;color:#1F140C;font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased}img{max-width:100%;display:block}[hidden]{display:none!important}</style>
-  <link rel="stylesheet" href="styles.css?v=2026-05-10-r246" />
-  <script>(function(){var V="2026-05-10-r246";try{if(localStorage.getItem("alstercafe.app-version")!==V){localStorage.removeItem("alstercafe.content");localStorage.removeItem("alstercafe.__hydrated_at");localStorage.setItem("alstercafe.app-version",V)}}catch(e){};try{if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}}catch(e){}})();</script>
+  <link rel="stylesheet" href="styles.css?v=2026-05-10-r247" />
+  <script>(function(){var V="2026-05-10-r247";try{if(localStorage.getItem("alstercafe.app-version")!==V){localStorage.removeItem("alstercafe.content");localStorage.removeItem("alstercafe.__hydrated_at");localStorage.setItem("alstercafe.app-version",V)}}catch(e){};try{if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}}catch(e){}})();</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
@@ -115,7 +115,7 @@
       <div class="container order-grid">
         <form class="order-form" id="order-form" data-kind="berliner" novalidate>
           <fieldset class="order-fieldset">
-            <legend class="order-legend"><span class="num">01</span> Welche Berliner?</legend>
+            <legend class="order-legend"><span class="num">01</span> <span class="legend-order">Welche Sorten?</span><span class="legend-view">Unsere Sorten</span></legend>
             <p class="order-hint">Tippen Sie die gewünschte Anzahl je Sorte. Sonderwünsche kommen ins Notizfeld.</p>
             <ul class="broetchen-list" id="broetchen-list"></ul>
           </fieldset>
@@ -141,11 +141,11 @@
         <aside class="order-summary" aria-label="Ihre Auswahl">
           <div class="order-summary-card" aria-live="polite" aria-atomic="false">
             <p class="order-summary-eyebrow">Ihre Vorbestellung</p>
-            <p class="order-summary-count"><span id="order-count">0</span> <span class="order-summary-unit">Berliner</span></p>
+            <p class="order-summary-count"><span id="order-count">0</span> <span class="order-summary-unit" data-no-i18n>Stück</span></p>
             <ul class="order-summary-list" id="order-summary-list">
               <li class="order-summary-empty">Noch nichts ausgewählt.</li>
             </ul>
-            <p class="order-min-note" id="order-min-note">Wählen Sie oben Ihre Berliner aus.</p>
+            <p class="order-min-note" id="order-min-note">Wählen Sie oben Ihre Sorten aus.</p>
             <button type="submit" form="order-form" class="btn btn-primary btn-stamp order-submit" id="order-submit">
               Unverbindlich vorbestellen
               <svg class="ico ico-sm"><use href="#i-arrow"/></svg>
@@ -171,10 +171,10 @@
   </footer>
 
   <script src="vendor/supabase-js-2.117.2.js" defer></script>
-  <script src="config.js?v=2026-05-10-r246" defer></script>
-  <script src="db.js?v=2026-05-10-r246" defer></script>
-  <script src="rules.js?v=2026-05-10-r246" defer></script>
-  <script src="script.js?v=2026-05-10-r246" defer></script>
-  <script src="i18n.js?v=2026-05-10-r246" defer></script>
+  <script src="config.js?v=2026-05-10-r247" defer></script>
+  <script src="db.js?v=2026-05-10-r247" defer></script>
+  <script src="rules.js?v=2026-05-10-r247" defer></script>
+  <script src="script.js?v=2026-05-10-r247" defer></script>
+  <script src="i18n.js?v=2026-05-10-r247" defer></script>
 </body>
 </html>
